@@ -88,7 +88,7 @@ function App() {
                 {/* Verify Records - Admin and Data Entry only */}
                 <Route path="verify-records" element={
                   user?.role === 'admin' || user?.role === 'data_entry'
-                    ? <VerifyRecords />
+                    ? <VerifyRecords user={user} />
                     : <Navigate to="/records" />
                 } />
 

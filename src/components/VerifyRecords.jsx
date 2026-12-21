@@ -628,7 +628,7 @@ const Tab = styled.button`
   }
 `;
 
-function VerifyRecords() {
+function VerifyRecords({ user }) {
   const navigate = useNavigate();
   const { formatDate } = useSettings();
   const { showToast } = useToast();
@@ -796,7 +796,10 @@ function VerifyRecords() {
         amountToPayNow: record.amountToPayNow,
         pendingAmount: record.pendingAmount,
         amountPayableBurial: record.amountPayableBurial,
-        discountApprovedBy: record.discountApprovedBy
+        discountApprovedBy: record.discountApprovedBy,
+        paymentMode: record.paymentMode || 'self',
+        sponsor: record.sponsor || '',
+        waiverReason: record.waiverReason || ''
       });
     } catch (err) {
       console.error('Error fetching next numbers:', err);
@@ -853,6 +856,23 @@ function VerifyRecords() {
         receiptNo: verifyModal.receiptNo,
         discountApprovedBy: verifyModal.discountApprovedBy
       };
+
+      // Admin only: mark as mosque-covered or free (waived) at verification
+      if (user?.role === 'admin') {
+        if (verifyModal.paymentMode === 'sponsored' && !verifyModal.sponsor) {
+          showToast('Select the mosque covering this payment', 'warning');
+          setProcessing(false);
+          return;
+        }
+        if (verifyModal.paymentMode === 'waived' && !(verifyModal.waiverReason || '').trim()) {
+          showToast('Enter the reason this burial is free (waived)', 'warning');
+          setProcessing(false);
+          return;
+        }
+        verifyData.paymentMode = verifyModal.paymentMode;
+        verifyData.sponsor = verifyModal.sponsor;
+        verifyData.waiverReason = verifyModal.waiverReason;
+      }
 
       let res;
       if (activeTab === 'public') {
@@ -1190,6 +1210,51 @@ function VerifyRecords() {
                   KES {(verifyModal.pendingAmount || 0).toLocaleString()}
                 </InfoValue>
               </InfoRow>
+              {user?.role === 'admin' && (
+                <>
+                  <InfoRow>
+                    <InfoLabel>Payment Mode</InfoLabel>
+                    <select
+                      id="verifyPaymentMode"
+                      value={verifyModal.paymentMode || 'self'}
+                      onChange={(e) => setVerifyModal(prev => ({ ...prev, paymentMode: e.target.value }))}
+                      style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid ' + theme.colors.gray300, fontSize: '13px', maxWidth: '220px' }}
+                    >
+                      <option value="self">Applicant pays</option>
+                      <option value="sponsored">Covered by mosque (paid later)</option>
+                      <option value="waived">Free burial (waived)</option>
+                    </select>
+                  </InfoRow>
+                  {verifyModal.paymentMode === 'sponsored' && (
+                    <InfoRow>
+                      <InfoLabel>Covered By</InfoLabel>
+                      <select
+                        id="verifySponsor"
+                        value={verifyModal.sponsor || ''}
+                        onChange={(e) => setVerifyModal(prev => ({ ...prev, sponsor: e.target.value }))}
+                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid ' + theme.colors.gray300, fontSize: '13px', maxWidth: '220px' }}
+                      >
+                        <option value="">Select mosque</option>
+                        <option value="Jamia Mosque">Jamia Mosque</option>
+                        <option value="Pumwani Mosque">Pumwani Mosque</option>
+                      </select>
+                    </InfoRow>
+                  )}
+                  {verifyModal.paymentMode === 'waived' && (
+                    <InfoRow>
+                      <InfoLabel>Waiver Reason</InfoLabel>
+                      <input
+                        id="verifyWaiverReason"
+                        type="text"
+                        placeholder="Who approved and why"
+                        value={verifyModal.waiverReason || ''}
+                        onChange={(e) => setVerifyModal(prev => ({ ...prev, waiverReason: e.target.value }))}
+                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid ' + theme.colors.gray300, fontSize: '13px', width: '220px' }}
+                      />
+                    </InfoRow>
+                  )}
+                </>
+              )}
               <InfoRow style={{ borderBottom: 'none', paddingBottom: 0 }}>
                 <InfoLabel>Discount Approved By</InfoLabel>
                 <input
