@@ -47,6 +47,7 @@ export const API_ENDPOINTS = {
         BULK_DELETE: '/records',
         VERIFY: (id) => `/records/verify-public/${id}`,
         UPDATE_PUBLIC_RECORD: (id) => `/records/public-record/${id}`,
+        SETTLE_SPONSOR: (id) => `/records/${id}/settle-sponsor`,
         LATEST_NUMBER: '/records/latest-record-number',
         LATEST_RECEIPT_NUMBER: '/records/latest-receipt-number',
         PENDING_COUNTS: '/records/pending-counts',
@@ -121,6 +122,7 @@ export const apiService = {
     getRecord: (id) => axios.get(API_ENDPOINTS.RECORDS.GET(id)),
     createRecord: (data) => axios.post(API_ENDPOINTS.RECORDS.CREATE, data),
     updateRecord: (id, data) => axios.put(API_ENDPOINTS.RECORDS.UPDATE(id), data),
+    settleSponsor: (id, data) => axios.put(API_ENDPOINTS.RECORDS.SETTLE_SPONSOR(id), data),
     deleteRecord: (id) => axios.delete(API_ENDPOINTS.RECORDS.DELETE(id)),
     bulkDeleteRecords: (recordIds) => axios.delete(API_ENDPOINTS.RECORDS.BULK_DELETE, { data: { recordIds } }),
 

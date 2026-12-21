@@ -685,6 +685,9 @@ function DataCapture() {
     tertiaryService: "None",
     amountPayableTertiary: 0,
     mpesaRefNo: "",
+    paymentMode: "self",
+    sponsor: "",
+    waiverReason: "",
     receiptNo: "",
     status: "Verification Pending",
     rejectionReason: "",
@@ -719,6 +722,41 @@ function DataCapture() {
   const [editingLocation, setEditingLocation] = useState(null);
   // Array of objects {id, name}
 
+
+  // Payment gating: returns labels of required details still missing (payment is locked until empty)
+  const getMissingDetails = () => {
+    const isExempt = formData.ageCategory === "Stillborn" || formData.ageCategory === "Infant";
+    const checks = [
+      ["Age category", formData.ageCategory],
+      ["Date of death", formData.dateOfDeath],
+      ["Date of burial", formData.dateOfBurial],
+      ["Next of kin name", formData.nextOfKinName],
+      ["Next of kin relationship", formData.nextOfKinRelationship],
+      ["Next of kin contact", formData.nextOfKinContact],
+      ["Burial location", formData.burialLocation],
+      ["Burial time", formData.burialTime],
+      ["Gender", formData.gender],
+      ["Age", formData.age],
+      ["Nationality", formData.nationality],
+    ];
+    if (!isExempt) {
+      checks.push(
+        ["First name", formData.firstName],
+        ["Last name", formData.lastName],
+        ["Burial permit number", formData.burialPermitNumber],
+        ["Burial permit date", formData.burialPermitDate],
+        ["Permit issued by", formData.burialPermitIssuedBy],
+        ["Permit issued-by contact", formData.burialPermitIssuedByContact],
+        ["Permit issued to", formData.burialPermitIssuedTo],
+        ["Permit issued-to contact", formData.burialPermitIssuedToContact]
+      );
+    }
+    const missing = checks.filter(([, v]) => v === undefined || v === null || String(v).trim() === "").map(([l]) => l);
+    if (files.length + (existingAttachments?.length || 0) < 1) missing.push("Attachments");
+    return missing;
+  };
+  const detailsMissing = getMissingDetails();
+  const paymentLocked = formData.paymentMode === "self" && detailsMissing.length > 0;
 
   const isFormValid = () => {
     // If status is Verification Pending, we only require declaration to be checked (matching public frontend behavior)
@@ -995,6 +1033,9 @@ function DataCapture() {
         tertiaryService: record.tertiaryService || "None",
         amountPayableTertiary: (record.amountPayableTertiary !== undefined && record.amountPayableTertiary !== null) ? record.amountPayableTertiary : 0,
         mpesaRefNo: record.mpesaRefNo || "",
+        paymentMode: record.paymentMode || "self",
+        sponsor: record.sponsor || "",
+        waiverReason: record.waiverReason || "",
         receiptNo: record.receiptNo || "",
 
         status: "Verification Pending",
@@ -1171,6 +1212,16 @@ function DataCapture() {
       return;
     }
 
+    // Validate payment mode (sponsored / waived)
+    if (formData.paymentMode === "sponsored" && !formData.sponsor) {
+      error("Select the mosque covering this payment");
+      return;
+    }
+    if (formData.paymentMode === "waived" && !String(formData.waiverReason || "").trim()) {
+      error("Enter the reason this burial is free (waived)");
+      return;
+    }
+
     // Validate amount to pay now
     const amountToPay = parseFloat(formData.amountToPayNow || 0);
     const amountPayable = parseFloat(formData.amountPayableBurial || 0);
@@ -1287,6 +1338,8 @@ function DataCapture() {
         "amountPayableSecondary",
         "amountPayableTertiary",
         "mpesaRefNo",
+        "sponsor",
+        "waiverReason",
 
         "secondaryService",
         "tertiaryService",
@@ -1354,6 +1407,9 @@ function DataCapture() {
           tertiaryService: "None",
           amountPayableTertiary: "",
           mpesaRefNo: "",
+          paymentMode: "self",
+          sponsor: "",
+          waiverReason: "",
           receiptNo: "",
 
           status: "Verification Pending",
@@ -1399,6 +1455,9 @@ function DataCapture() {
       tertiaryService: "None",
       amountPayableTertiary: "",
       mpesaRefNo: "",
+      paymentMode: "self",
+      sponsor: "",
+      waiverReason: "",
       receiptNo: "",
 
       status: "Verification Pending",
@@ -2145,6 +2204,65 @@ function DataCapture() {
               </HelperText>
             </FormGroup>
             <FormGroup>
+              <label htmlFor="paymentMode">Payment Mode</label>
+              {user?.role === "admin" ? (
+                <select id="paymentMode" name="paymentMode" value={formData.paymentMode} onChange={handleChange}>
+                  <option value="self">Applicant pays</option>
+                  <option value="sponsored">Covered by Jamia / Pumwani Mosque (paid later)</option>
+                  <option value="waived">Free burial (waived by management)</option>
+                </select>
+              ) : (
+                <input
+                  id="paymentMode"
+                  readOnly
+                  value={formData.paymentMode === "sponsored" ? "Covered by mosque (paid later)" : formData.paymentMode === "waived" ? "Free burial (waived)" : "Applicant pays"}
+                />
+              )}
+              <HelperText style={{ marginTop: "8px", alignItems: "flex-start" }}>
+                <MdInfoOutline size={16} style={{ marginRight: "6px", flexShrink: 0, marginTop: "2px" }} />
+                <span>
+                  {formData.paymentMode === "self"
+                    ? "Sponsored and free burials can only be set by an admin."
+                    : "No payment is required from the applicant. This record can proceed regardless of payment status."}
+                </span>
+              </HelperText>
+            </FormGroup>
+            {formData.paymentMode === "sponsored" && (
+              <FormGroup>
+                <label htmlFor="sponsor">Covered By *</label>
+                <select id="sponsor" name="sponsor" value={formData.sponsor} onChange={handleChange} disabled={user?.role !== "admin"}>
+                  <option value="">Select mosque</option>
+                  <option value="Jamia Mosque">Jamia Mosque</option>
+                  <option value="Pumwani Mosque">Pumwani Mosque</option>
+                </select>
+              </FormGroup>
+            )}
+            {formData.paymentMode === "waived" && (
+              <FormGroup>
+                <label htmlFor="waiverReason">Reason for Waiver *</label>
+                <input
+                  id="waiverReason"
+                  name="waiverReason"
+                  value={formData.waiverReason}
+                  onChange={handleChange}
+                  placeholder="Who approved and why"
+                  readOnly={user?.role !== "admin"}
+                />
+              </FormGroup>
+            )}
+            {formData.paymentMode === "self" && paymentLocked && (
+              <FormGroup style={{ gridColumn: "1 / -1" }}>
+                <HelperText style={{ alignItems: "flex-start", color: "#b45309" }}>
+                  <MdInfoOutline size={16} style={{ marginRight: "6px", flexShrink: 0, marginTop: "2px" }} />
+                  <span>
+                    <strong>Payment is locked.</strong> Complete these required details first: {detailsMissing.join(", ")}.
+                  </span>
+                </HelperText>
+              </FormGroup>
+            )}
+            {formData.paymentMode === "self" && (
+            <fieldset disabled={paymentLocked} style={{ display: "contents", border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+            <FormGroup>
               <label htmlFor="amountToPayNow">
                 Actual Amount Paid *
                 <Tooltip
@@ -2182,10 +2300,14 @@ function DataCapture() {
                     <Button
                       as="a"
                       href="https://payments.pesawise.com/link/lmaiundtro"
+                      onClick={(e) => paymentLocked && e.preventDefault()}
+                      aria-disabled={paymentLocked}
                       target="_blank"
                       rel="noopener noreferrer"
                       $variant="primary"
                       style={{
+                        opacity: paymentLocked ? 0.5 : 1,
+                        pointerEvents: paymentLocked ? "none" : "auto",
                         padding: "8px 16px",
                         textDecoration: "none",
                         whiteSpace: "nowrap",
@@ -2204,8 +2326,9 @@ function DataCapture() {
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", flex: 1, borderLeft: "2px dashed var(--border-color, #d1d5db)", paddingLeft: "16px" }}>
                   <span style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-primary)" }}>Or Scan to Pay</span>
                   <div
-                    onClick={() => setShowQRPreview(true)}
+                    onClick={() => !paymentLocked && setShowQRPreview(true)}
                     style={{
+                      opacity: paymentLocked ? 0.5 : 1,
                       width: "80px",
                       height: "80px",
                       borderRadius: "12px",
@@ -2227,6 +2350,8 @@ function DataCapture() {
                 </div>
               </div>
             </FormGroup>
+            </fieldset>
+            )}
             {/* 
             <FormGroup>
               <label>Secondary Service</label>
@@ -2290,6 +2415,7 @@ function DataCapture() {
             Payment Information
           </SectionTitle>
           <FormGrid>
+            {formData.paymentMode === "self" && (
             <FormGroup>
               <label htmlFor="mpesaRefNo">
                 Mpesa Ref No.
@@ -2311,6 +2437,7 @@ function DataCapture() {
                 onChange={handleChange}
                 placeholder="Enter M-Pesa reference number (10 characters)"
                 maxLength="10"
+                disabled={paymentLocked}
               />
               {formData.mpesaRefNo && (
                 <HelperText>
@@ -2323,6 +2450,7 @@ function DataCapture() {
                 </HelperText>
               )}
             </FormGroup>
+            )}
             <FormGroup>
               <label htmlFor="receiptNo">Receipt No. *</label>
               <div

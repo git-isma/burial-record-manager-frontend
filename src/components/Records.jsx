@@ -5,7 +5,7 @@ import styled from 'styled-components';
 import { PageHeader, Card, StatusBadge } from '../styles/CommonStyles';
 import { theme } from '../styles/theme';
 import ModernDatePicker from './ModernDatePicker';
-import { MdVisibility, MdEdit, MdDownload, MdDelete, MdSchedule, MdCheckCircle, MdVerified, MdCancel, MdBlock } from 'react-icons/md';
+import { MdVisibility, MdEdit, MdDownload, MdDelete, MdSchedule, MdCheckCircle, MdVerified, MdCancel, MdBlock, MdPayments } from 'react-icons/md';
 import { ConfirmModal } from './Modal';
 import { useToast } from '../contexts/ToastContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -585,6 +585,18 @@ function Records({ user }) {
     }
   };
 
+  const handleSettleSponsor = async (record) => {
+    const ref = window.prompt(`Enter the payment reference received from ${record.sponsor} for this burial:`);
+    if (!ref || !ref.trim()) return;
+    try {
+      await apiService.settleSponsor(record._id, { sponsorPaymentRef: ref.trim() });
+      showToast('Sponsor payment recorded', 'success');
+      fetchRecords();
+    } catch (err) {
+      showToast(err.response?.data?.msg || 'Failed to record sponsor payment', 'error');
+    }
+  };
+
   const handleVoidClick = (record) => {
     setVoidModal({
       isOpen: true,
@@ -758,6 +770,12 @@ function Records({ user }) {
                         <span style={{ fontWeight: 600, color: (record.pendingAmount || 0) > 0 ? theme.colors.danger : theme.colors.success }}>
                           KES {(record.pendingAmount || 0).toLocaleString()}
                         </span>
+                        {record.paymentMode === 'waived' && <div style={{ fontSize: '11px', color: theme.colors.gray500 }}>Free burial (waived)</div>}
+                        {record.paymentMode === 'sponsored' && (
+                          <div style={{ fontSize: '11px', color: theme.colors.gray500 }}>
+                            {record.sponsorSettledAt ? `Paid by ${record.sponsor}` : `Due from ${record.sponsor}`}
+                          </div>
+                        )}
                       </td>
                       <td data-label="Status">
                         <StatusBadge $status={record.status}>
@@ -770,6 +788,11 @@ function Records({ user }) {
                       </td>
                       <td data-label="Actions">
                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                          {user?.role === 'admin' && record.paymentMode === 'sponsored' && !record.sponsorSettledAt && record.status !== 'Void' && (
+                            <ActionButton title="Record sponsor payment" onClick={() => handleSettleSponsor(record)} style={{ color: theme.colors.success }}>
+                              <MdPayments size={18} />
+                            </ActionButton>
+                          )}
                           {user?.role === 'admin' && record.status !== 'Void' && (
                             <ActionButton title="Void Record" onClick={() => handleVoidClick(record)} style={{ color: theme.colors.danger }}>
                               <MdBlock size={18} />

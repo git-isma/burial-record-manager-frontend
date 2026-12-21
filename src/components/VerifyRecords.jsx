@@ -1553,6 +1553,16 @@ function VerifyRecords() {
                   <ViewValue>KES {viewModal.record.pendingAmount.toLocaleString()}</ViewValue>
                 </ViewItem>
               )}
+              {viewModal.record.paymentMode && viewModal.record.paymentMode !== 'self' && (
+                <ViewItem>
+                  <ViewLabel>Payment Mode</ViewLabel>
+                  <ViewValue>
+                    {viewModal.record.paymentMode === 'sponsored'
+                      ? `Covered by ${viewModal.record.sponsor} (paid later)`
+                      : `Free burial (waived): ${viewModal.record.waiverReason || ''}`}
+                  </ViewValue>
+                </ViewItem>
+              )}
               {viewModal.record.mpesaRefNo && (
                 <ViewItem>
                   <ViewLabel>M-Pesa Ref No</ViewLabel>
