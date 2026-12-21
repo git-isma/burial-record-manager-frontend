@@ -2354,7 +2354,6 @@ function DataCapture() {
             </FormGroup>
             </fieldset>
             )}
-            {/* 
             <FormGroup>
               <label>Secondary Service</label>
               <select
@@ -2407,7 +2406,6 @@ function DataCapture() {
                 min="0"
               />
             </FormGroup>
-            */}
           </FormGrid>
 
           <SectionTitle>
