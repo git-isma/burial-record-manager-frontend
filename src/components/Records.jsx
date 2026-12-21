@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiService } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { PageHeader, Card, StatusBadge } from '../styles/CommonStyles';
+import { PageHeader, Card, StatusBadge, TabContainer, Tab } from '../styles/CommonStyles';
 import { theme } from '../styles/theme';
 import ModernDatePicker from './ModernDatePicker';
 import { MdVisibility, MdEdit, MdDownload, MdDelete, MdSchedule, MdCheckCircle, MdVerified, MdCancel, MdBlock, MdPayments } from 'react-icons/md';
@@ -466,8 +466,9 @@ function Records({ user }) {
     burialLocation: '',
     status: '',
     gender: '',
-    entrySource: '',
   });
+  const [activeTab, setActiveTab] = useState('frontend'); // 'frontend' (public portal) or 'backend' (admin entry)
+  const [tabCounts, setTabCounts] = useState({ frontend: 0, backend: 0 });
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
   const [selectedRecords, setSelectedRecords] = useState([]);
@@ -492,11 +493,29 @@ function Records({ user }) {
     }
   };
   useEffect(() => { fetchRecords(); }, [pagination.currentPage]);
+  useEffect(() => {
+    setPagination(p => ({ ...p, currentPage: 1 }));
+    fetchRecords();
+  }, [activeTab]);
+
+  const fetchTabCounts = async () => {
+    try {
+      const base = { limit: 1, page: 1, ...(user?.role === 'data_entry' && { createdBy: user._id }) };
+      const [fe, be] = await Promise.all([
+        apiService.getRecords({ ...base, entrySource: 'frontend' }),
+        apiService.getRecords({ ...base, entrySource: 'backend' })
+      ]);
+      setTabCounts({ frontend: fe.data.total || 0, backend: be.data.total || 0 });
+    } catch (err) {
+      console.error('Error fetching tab counts:', err);
+    }
+  };
+  useEffect(() => { fetchTabCounts(); }, [user?._id]);
 
   const fetchRecords = async () => {
     setLoading(true);
     try {
-      const params = { ...filters, page: pagination.currentPage, limit: 10 };
+      const params = { ...filters, entrySource: activeTab, page: pagination.currentPage, limit: 10 };
 
       // If user is data entry, only show their records
       if (user?.role === 'data_entry') {
@@ -524,8 +543,7 @@ function Records({ user }) {
       endDate: '',
       burialLocation: '',
       status: '',
-      gender: '',
-      entrySource: ''
+      gender: ''
     });
     setPagination({ ...pagination, currentPage: 1 });
     setTimeout(fetchRecords, 100);
@@ -592,6 +610,7 @@ function Records({ user }) {
       await apiService.settleSponsor(record._id, { sponsorPaymentRef: ref.trim() });
       showToast('Sponsor payment recorded', 'success');
       fetchRecords();
+      fetchTabCounts();
     } catch (err) {
       showToast(err.response?.data?.msg || 'Failed to record sponsor payment', 'error');
     }
@@ -627,6 +646,17 @@ function Records({ user }) {
         <h1>Burial Records</h1>
         <p>Manage and search through all recorded burial records efficiently.</p>
       </PageHeader>
+      <TabContainer>
+        <Tab className={activeTab === 'frontend' ? 'active' : ''} onClick={() => { setSelectedRecords([]); setActiveTab('frontend'); }}>
+          Front-end Entries
+          <span className="count">{tabCounts.frontend}</span>
+        </Tab>
+        <Tab className={activeTab === 'backend' ? 'active' : ''} onClick={() => { setSelectedRecords([]); setActiveTab('backend'); }}>
+          Back Office Entries
+          <span className="count">{tabCounts.backend}</span>
+        </Tab>
+      </TabContainer>
+
       <FilterSection>
         <h3>Filter Records</h3>
         <FiltersGrid>
@@ -677,14 +707,6 @@ function Records({ user }) {
               <option value="Void">Void</option>
             </select>
           </FormGroup>
-          <FormGroup>
-            <label>Entry Source</label>
-            <select name="entrySource" value={filters.entrySource} onChange={handleFilterChange}>
-              <option value="">All Sources</option>
-              <option value="frontend">Front-end (Public Portal)</option>
-              <option value="backend">Backend (Admin Entry)</option>
-            </select>
-          </FormGroup>
           <SearchGroup>
             <label>Search by Record ID/Name</label>
             <input type="text" name="search" placeholder="Enter Record ID or Name" value={filters.search} onChange={handleFilterChange} />
@@ -697,7 +719,7 @@ function Records({ user }) {
       </FilterSection>
       <RecordsCard>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h3 style={{ margin: 0 }}>All Burial Records</h3>
+          <h3 style={{ margin: 0 }}>{activeTab === 'frontend' ? 'Front-end (Public Portal) Records' : 'Back Office (Admin Entry) Records'}</h3>
           {/* {selectedRecords.length > 0 && (
             <Button
               $variant="danger"
@@ -738,7 +760,6 @@ function Records({ user }) {
                     <th>Name</th>
                     <th>Date of Death</th>
                     <th>Burial Location</th>
-                    <th>Source</th>
                     <th>Receipt No</th>
                     <th>Pending Amount</th>
                     <th>Status</th>
@@ -760,7 +781,6 @@ function Records({ user }) {
                       <td data-label="Name">{`${record.firstName} ${record.middleName || ''} ${record.lastName}`.replace(/\s+/g, ' ').trim()}</td>
                       <td data-label="Date of Death">{formatDate(record.dateOfDeath)}</td>
                       <td data-label="Location">{record.burialLocation}</td>
-                      <td data-label="Source">{record.entrySource === 'frontend' ? 'Front-end' : 'Backend'}</td>
                       <td data-label="Receipt No">
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ fontWeight: 600 }}>{record.receiptNo}</span>

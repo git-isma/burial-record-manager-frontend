@@ -987,3 +987,75 @@ export const ActionButtons = styled.div`
   gap: ${theme.spacing.sm};
   align-items: center;
 `;
+
+export const TabContainer = styled.div`
+  display: flex;
+  gap: ${theme.spacing.sm};
+  margin-bottom: ${theme.spacing.xl};
+  border-bottom: 2px solid ${theme.colors.gray200};
+
+  body.dark-theme & {
+    border-bottom-color: #3d3d3d;
+  }
+`;
+
+export const Tab = styled.button`
+  padding: ${theme.spacing.md} ${theme.spacing.lg};
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: ${theme.colors.gray600};
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all ${theme.transitions.fast};
+  position: relative;
+  bottom: -2px;
+
+  body.dark-theme & {
+    color: #9ca3af;
+  }
+
+  &:hover {
+    color: ${theme.colors.primarySolid};
+    background: ${theme.colors.gray50};
+
+    body.dark-theme & {
+      color: #a78bfa;
+      background: #2d2d2d;
+    }
+  }
+
+  &.active {
+    color: ${theme.colors.primarySolid};
+    border-bottom-color: ${theme.colors.primarySolid};
+
+    body.dark-theme & {
+      color: #a78bfa;
+      border-bottom-color: #7c3aed;
+    }
+  }
+
+  .count {
+    display: inline-block;
+    margin-left: ${theme.spacing.xs};
+    padding: 2px 8px;
+    background: ${theme.colors.gray200};
+    border-radius: ${theme.borderRadius.full};
+    font-size: 12px;
+    font-weight: 700;
+
+    body.dark-theme & {
+      background: #3d3d3d;
+    }
+  }
+
+  &.active .count {
+    background: ${theme.colors.primarySolid};
+    color: white;
+
+    body.dark-theme & {
+      background: #7c3aed;
+    }
+  }
+`;
