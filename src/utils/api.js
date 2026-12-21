@@ -58,6 +58,7 @@ export const API_ENDPOINTS = {
         OVERVIEW: '/reports/overview',
         RECENT_RECORDS: '/reports/recent-records',
         MONTHLY_TRENDS: '/reports/monthly-trends',
+        PERIOD: '/reports/period',
     },
 
     // File Upload Endpoints (S3 Presigned URLs)
@@ -136,6 +137,7 @@ export const apiService = {
 
     // Reports
     getOverview: () => axios.get(API_ENDPOINTS.REPORTS.OVERVIEW),
+    getPeriodReport: (params) => axios.get(API_ENDPOINTS.REPORTS.PERIOD, { params }),
     getRecentRecords: () => axios.get(API_ENDPOINTS.REPORTS.RECENT_RECORDS),
     getRecentPermits: () => axios.get(API_ENDPOINTS.REPORTS.RECENT_RECORDS), // Backward compatibility
     getMonthlyTrends: () => axios.get(API_ENDPOINTS.REPORTS.MONTHLY_TRENDS),

@@ -1036,6 +1036,7 @@ function DataCapture() {
         paymentMode: record.paymentMode || "self",
         sponsor: record.sponsor || "",
         waiverReason: record.waiverReason || "",
+        voidReason: record.voidReason || "",
         receiptNo: record.receiptNo || "",
 
         status: "Verification Pending",
@@ -1340,6 +1341,7 @@ function DataCapture() {
         "mpesaRefNo",
         "sponsor",
         "waiverReason",
+        "voidReason",
 
         "secondaryService",
         "tertiaryService",
@@ -2722,6 +2724,19 @@ function DataCapture() {
               </label>
             </RadioGroup>
           </FormGroup>
+
+          {formData.status === "Void" && (
+            <FormGroup>
+              <label htmlFor="voidReason">Reason for Voiding *</label>
+              <input
+                id="voidReason"
+                name="voidReason"
+                value={formData.voidReason || ""}
+                onChange={handleChange}
+                placeholder="e.g. Duplicate entry, wrong deceased details"
+              />
+            </FormGroup>
+          )}
 
           {formData.status === "Rejected" && (
             <FormGroup>

@@ -28,6 +28,8 @@ import { useToast } from '../contexts/ToastContext';
 import { useSettings } from '../contexts/SettingsContext';
 import ismaLogo from '../assets/ISMA-logo.png';
 import Spinner from './Spinner';
+import PeriodReportSections from './PeriodReportSections';
+import { appendPeriodToPdf, appendPeriodToWorkbook, appendPeriodToCsv } from '../utils/periodReportExport';
 import EmptyState from './EmptyState';
 
 const ReportsContainer = styled.div`
@@ -600,6 +602,7 @@ function Reports() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [monthlyData, setMonthlyData] = useState([]);
+  const [periodReport, setPeriodReport] = useState(null);
   const [genderData, setGenderData] = useState([]);
 
   const handleFilterChange = (e) => {
@@ -700,6 +703,20 @@ function Reports() {
       };
       const allRes = await apiService.getRecords(allParams);
       setAllRecords(allRes.data.records || []);
+
+      // Period analysis (disclosure, age split, financials, voided, narrative) for the same filters
+      try {
+        const periodRes = await apiService.getPeriodReport({
+          ...(filters.gender && { gender: filters.gender }),
+          ...(filters.burialLocation && { burialLocation: filters.burialLocation }),
+          ...(startDate && { startDate: startDate.toISOString() }),
+          ...(endDate && { endDate: endDate.toISOString() })
+        });
+        setPeriodReport(periodRes.data);
+      } catch (periodErr) {
+        console.error('Error fetching period report:', periodErr);
+        setPeriodReport(null);
+      }
     } catch (err) {
       console.error('Error fetching filtered records:', err);
       const errorMsg = err.response?.data?.msg || err.response?.data?.message || 'Failed to load records';
@@ -844,6 +861,11 @@ function Reports() {
         pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, y, imgWidth, imgHeight);
       }
 
+      // --- PERIOD ANALYSIS (disclosure, age split, financials, voided, narrative) ---
+      if (periodReport) {
+        appendPeriodToPdf(pdf, autoTable, periodReport, { margin, startY: finalHeaderY, brand: BRAND, addHeader });
+      }
+
       // --- DETAILED RECORDS TABLE ---
       if (filters.reportType === 'Detailed') {
         pdf.addPage(); // Already landscape by default now
@@ -931,6 +953,8 @@ function Reports() {
       ];
       const statsSheet = XLSX.utils.aoa_to_sheet(statsData);
       XLSX.utils.book_append_sheet(wb, statsSheet, 'Summary');
+
+      if (periodReport) appendPeriodToWorkbook(XLSX, wb, periodReport);
 
       // Only include specific record sheets for Detailed reports
       if (filters.reportType === 'Detailed') {
@@ -1127,6 +1151,8 @@ function Reports() {
         });
       }
 
+      if (periodReport) csvContent += appendPeriodToCsv(periodReport);
+
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1311,6 +1337,8 @@ Status: ${record.status}
           <div className="stat-value">{stats.verifiedRecords || 0}</div>
         </StatCard>
       </StatsGrid>
+
+      <PeriodReportSections report={periodReport} />
 
       <ChartsGrid id="charts-grid-pdf">
         <ChartCard>

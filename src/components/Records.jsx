@@ -472,7 +472,7 @@ function Records({ user }) {
   const [loading, setLoading] = useState(false);
   const [selectedRecords, setSelectedRecords] = useState([]);
   const [bulkDeleteModal, setBulkDeleteModal] = useState({ isOpen: false });
-  const [voidModal, setVoidModal] = useState({ isOpen: false, recordId: null, recordName: '' });
+  const [voidModal, setVoidModal] = useState({ isOpen: false, recordId: null, recordName: '', reason: '' });
 
   useEffect(() => {
     fetchRecords();
@@ -601,15 +601,20 @@ function Records({ user }) {
     setVoidModal({
       isOpen: true,
       recordId: record._id,
-      recordName: `${record.firstName} ${record.lastName}`
+      recordName: `${record.firstName} ${record.lastName}`,
+      reason: ''
     });
   };
 
   const confirmVoid = async () => {
+    if (!voidModal.reason.trim()) {
+      showToast('Please enter a reason for voiding this record', 'error');
+      return;
+    }
     try {
-      await apiService.updateRecord(voidModal.recordId, { status: 'Void' });
+      await apiService.updateRecord(voidModal.recordId, { status: 'Void', voidReason: voidModal.reason.trim() });
       showToast('Record voided successfully', 'success');
-      setVoidModal({ isOpen: false, recordId: null, recordName: '' });
+      setVoidModal({ isOpen: false, recordId: null, recordName: '', reason: '' });
       fetchRecords(); // Refresh list
     } catch (err) {
       showToast(err.response?.data?.msg || 'Error voiding record', 'error');
@@ -847,10 +852,25 @@ function Records({ user }) {
       {/* Void Confirmation Modal */}
       <ConfirmModal
         isOpen={voidModal.isOpen}
-        onClose={() => setVoidModal({ isOpen: false, recordId: null, recordName: '' })}
+        onClose={() => setVoidModal({ isOpen: false, recordId: null, recordName: '', reason: '' })}
         onConfirm={confirmVoid}
         title="Void Record"
-        message={`Are you sure you want to void the record for ${voidModal.recordName}? This will mark it as voided but keep it in the system.`}
+        message={(
+          <div style={{ textAlign: 'left' }}>
+            <p style={{ marginBottom: '12px' }}>
+              Void the record for {voidModal.recordName}? It stays in the system, but is excluded from payments and totals.
+            </p>
+            <label htmlFor="voidReason" style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}>Reason for voiding *</label>
+            <textarea
+              id="voidReason"
+              rows={3}
+              value={voidModal.reason}
+              onChange={(e) => setVoidModal({ ...voidModal, reason: e.target.value })}
+              placeholder="e.g. Duplicate entry, wrong deceased details"
+              style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', fontFamily: 'inherit' }}
+            />
+          </div>
+        )}
         confirmText="Void Record"
         cancelText="Cancel"
         variant="danger"
