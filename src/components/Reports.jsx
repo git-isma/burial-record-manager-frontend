@@ -593,6 +593,7 @@ function Reports() {
     startDate: '',
     endDate: '',
     ageCategory: '',
+    entrySource: '',
     gender: '',
     burialLocation: ''
   });
@@ -680,6 +681,7 @@ function Reports() {
         limit: pageSize,
         ...(filters.gender && { gender: filters.gender }),
         ...(filters.ageCategory && { ageCategory: filters.ageCategory }),
+        ...(filters.entrySource && { entrySource: filters.entrySource }),
         ...(filters.burialLocation && { burialLocation: filters.burialLocation }),
         ...(startDate && { startDate: startDate.toISOString() }),
         ...(endDate && { endDate: endDate.toISOString() })
@@ -697,6 +699,7 @@ function Reports() {
         page: 1,
         ...(filters.gender && { gender: filters.gender }),
         ...(filters.ageCategory && { ageCategory: filters.ageCategory }),
+        ...(filters.entrySource && { entrySource: filters.entrySource }),
         ...(filters.burialLocation && { burialLocation: filters.burialLocation }),
         ...(startDate && { startDate: startDate.toISOString() }),
         ...(endDate && { endDate: endDate.toISOString() })
@@ -708,6 +711,7 @@ function Reports() {
       try {
         const periodRes = await apiService.getPeriodReport({
           ...(filters.gender && { gender: filters.gender }),
+          ...(filters.entrySource && { entrySource: filters.entrySource }),
           ...(filters.burialLocation && { burialLocation: filters.burialLocation }),
           ...(startDate && { startDate: startDate.toISOString() }),
           ...(endDate && { endDate: endDate.toISOString() })
@@ -883,7 +887,7 @@ function Reports() {
           `Date of Death: ${record.dateOfDeath ? formatDate(record.dateOfDeath) : '-'}\nDate of Burial: ${record.dateOfBurial ? formatDate(record.dateOfBurial) : '-'}\nLocation: ${record.burialLocation || '-'}\nTime: ${record.burialTime || '-'}`,
           `Applicant: ${record.applicantName || '-'}\nPhone No: ${record.applicantPhone || '-'}\nEmail: ${record.applicantEmail || '-'}\nNext of Kin: ${record.nextOfKinName || '-'}\nRelation: ${record.nextOfKinRelationship || '-'}`,
           `Permit No: ${record.burialPermitNumber || '-'}\nM-Pesa Ref: ${record.mpesaRefNo || '-'}\nReceipt No: ${record.receiptNo || '-'}\nTemp Receipt: ${record.tempReceiptNo || '-'}`,
-          `Burial Charge: ${(record.amountPayableBurial || 0).toLocaleString()}\nAmount Paid: ${(record.amountToPayNow || 0).toLocaleString()}\nBalance Due: ${(record.pendingAmount || 0).toLocaleString()}\nDiscount By: ${record.discountApprovedBy || '-'}`,
+          `Burial Charge: ${(record.amountPayableBurial || 0).toLocaleString()}\nAmount Paid: ${(record.amountToPayNow || 0).toLocaleString()}\nBalance Due: ${(record.pendingAmount || 0).toLocaleString()}\nPayment: ${record.paymentMode === 'sponsored' ? 'Covered by ' + (record.sponsor || 'mosque') : record.paymentMode === 'waived' ? 'Free (waived)' : 'Applicant'}\nDiscount By: ${record.discountApprovedBy || '-'}`,
           `${record.status || 'Pending'}${record.rejectionReason ? '\n' + record.rejectionReason : ''}`
         ]);
 
@@ -1275,6 +1279,14 @@ Status: ${record.status}
               <option value="Infant">Infant</option>
               <option value="Child">Child</option>
               <option value="Adult">Adult</option>
+            </select>
+          </FormGroup>
+          <FormGroup>
+            <label>Entry Source</label>
+            <select name="entrySource" value={filters.entrySource} onChange={handleFilterChange}>
+              <option value="">All Sources</option>
+              <option value="frontend">Front-end (Public Portal)</option>
+              <option value="backend">Back Office (Admin Entry)</option>
             </select>
           </FormGroup>
           <FormGroup>
