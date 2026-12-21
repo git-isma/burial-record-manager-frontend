@@ -466,6 +466,7 @@ function Records({ user }) {
     burialLocation: '',
     status: '',
     gender: '',
+    entrySource: '',
   });
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
@@ -523,7 +524,8 @@ function Records({ user }) {
       endDate: '',
       burialLocation: '',
       status: '',
-      gender: ''
+      gender: '',
+      entrySource: ''
     });
     setPagination({ ...pagination, currentPage: 1 });
     setTimeout(fetchRecords, 100);
@@ -658,6 +660,14 @@ function Records({ user }) {
               <option value="Void">Void</option>
             </select>
           </FormGroup>
+          <FormGroup>
+            <label>Entry Source</label>
+            <select name="entrySource" value={filters.entrySource} onChange={handleFilterChange}>
+              <option value="">All Sources</option>
+              <option value="frontend">Front-end (Public Portal)</option>
+              <option value="backend">Backend (Admin Entry)</option>
+            </select>
+          </FormGroup>
           <SearchGroup>
             <label>Search by Record ID/Name</label>
             <input type="text" name="search" placeholder="Enter Record ID or Name" value={filters.search} onChange={handleFilterChange} />
@@ -711,6 +721,7 @@ function Records({ user }) {
                     <th>Name</th>
                     <th>Date of Death</th>
                     <th>Burial Location</th>
+                    <th>Source</th>
                     <th>Receipt No</th>
                     <th>Pending Amount</th>
                     <th>Status</th>
@@ -732,6 +743,7 @@ function Records({ user }) {
                       <td data-label="Name">{`${record.firstName} ${record.middleName || ''} ${record.lastName}`.replace(/\s+/g, ' ').trim()}</td>
                       <td data-label="Date of Death">{formatDate(record.dateOfDeath)}</td>
                       <td data-label="Location">{record.burialLocation}</td>
+                      <td data-label="Source">{record.entrySource === 'frontend' ? 'Front-end' : 'Backend'}</td>
                       <td data-label="Receipt No">
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ fontWeight: 600 }}>{record.receiptNo}</span>
