@@ -2227,7 +2227,6 @@ function DataCapture() {
                 </div>
               </div>
             </FormGroup>
-            {/* 
             <FormGroup>
               <label>Secondary Service</label>
               <select
@@ -2238,6 +2237,8 @@ function DataCapture() {
                 <option value="None">None</option>
                 <option value="Head stone">Head stone</option>
                 <option value="Permanent grave">Permanent grave</option>
+                <option value="Grave construction">Grave construction</option>
+                <option value="Headstone building">Headstone building</option>
                 <option value="Maintenance">Maintenance</option>
               </select>
             </FormGroup>
@@ -2278,7 +2279,6 @@ function DataCapture() {
                 min="0"
               />
             </FormGroup>
-            */}
           </FormGrid>
 
           <SectionTitle>
